@@ -88,17 +88,16 @@ def circle_traj(t, center, radius, omega, R_des):
 
 def main():
     # Load robot model
-    ####### ENTER CODE HERE #######
-
-    ###############################
+    model = mj.MjModel.from_xml_path("scene.xml")
+    data = mj.MjData(model)
 
     # Locate end-effector site
     ee_site = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, "attachment_site")
 
     # Simulation parameters
-    ####### ENTER CODE HERE #######
-
-    ###############################
+    dt = model.opt.timestep
+    K_p = np.diag([3.0, 3.0, 3.0, 2.0, 2.0, 2.0])
+    K_i = np.diag([0.1, 0.1, 0.1, 0.05, 0.05, 0.05])
 
     integral_error = np.zeros(6)
 
@@ -128,27 +127,20 @@ def main():
         while viewer.is_running():
 
             # Get desired pose and velocity at time t
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            pos_des, R_des, Vd = circle_traj(t, center, radius, omega, R_des)
 
             # Current pose
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            pos_curr = data.site_xpos[ee_site].copy()
+            R_curr = data.site_xmat[ee_site].reshape(3, 3).copy()
 
             # Task-space error
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            X_e = task_space_error(pos_curr, R_curr, pos_des, R_des)
 
             # Integral error
             integral_error += X_e * dt
 
             # Task-space velocity command
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            V = Vd + K_p @ X_e + K_i @ integral_error
 
             # Jacobian in world frame
             nv = model.nv
@@ -158,9 +150,7 @@ def main():
             J = np.vstack((jacp, jacr))
 
             # Joint velocities via pseudoinverse
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            J_pinv = np.linalg.pinv(J)
             qdot = J_pinv @ V
 
             # Limit joint velocities
@@ -171,14 +161,10 @@ def main():
 
             # Kinematic integration
             data.qpos[:] += qdot * dt
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            data.qvel[:] = qdot
 
             # Advance time forward
-            ####### ENTER CODE HERE #######
-
-            ###############################
+            mj.mj_forward(model, data)
             t += dt
 
             viewer.sync()

@@ -10,24 +10,17 @@ class Radar(Node):
         super().__init__('laser_tripwire_node')
 
         # Declare parameters
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.declare_parameter('min_radar_angle', -20.0)   # degrees
+        self.declare_parameter('max_radar_angle', 20.0)    # degrees
+        self.declare_parameter('trigger_distance', 0.3)    # metres
 
 
         # Create Subscriber
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.subscription = self.create_subscription(LaserScan, '/scan', self.scan_callback, 10)
 
 
         # Create Publisher for RViz marker
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.marker_pub = self.create_publisher(Marker, '/radar_marker', 10)
 
 
         self.get_logger().info('Radar node started.')
@@ -68,10 +61,7 @@ class Radar(Node):
             return
 
         # In any other case: call publish_marker
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.publish_marker(closest_range, closest_angle, msg.header)
 
 
         self.get_logger().info(
@@ -121,10 +111,7 @@ class Radar(Node):
         marker.lifetime.sec = 0
 
         # Publish the marker
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.marker_pub.publish(marker)
 
 
 def main(args = None):

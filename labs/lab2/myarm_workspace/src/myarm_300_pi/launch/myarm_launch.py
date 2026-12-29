@@ -37,8 +37,10 @@ def generate_launch_description():
             output="screen",
         ),
         
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        Node(
+            package="myarm_300_pi",
+            executable="simple_control_node",
+            name="simple_control_node",
+            output="screen",
+        ),
     ])

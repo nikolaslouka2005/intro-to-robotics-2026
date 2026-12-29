@@ -36,16 +36,11 @@ class SliderControlNode(Node):
         self.mc.set_encoders([2048, 2048, 2048, 2048, 2048, 2048, 2048], joint_speed) 
 
         # Create publisher and timer for the joint states
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        self.state_publisher = self.create_publisher(JointState, "/joint_states", 10)
+        self.timer = self.create_timer(0.01, self.publish_states)
 
         # Create subscriber to read the joint states targets from the GUI sliders
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        self.target_subscription = self.create_subscription(JointState, "/joint_states_targets", self.move_arm, 10)
     
     def publish_states(self) -> None:
         """
@@ -73,10 +68,7 @@ class SliderControlNode(Node):
         msg.position = positions
 
         # Publish the message
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        self.state_publisher.publish(msg)
 
     def move_arm(self, msg: JointState) -> None:
         """
@@ -94,10 +86,7 @@ class SliderControlNode(Node):
         joint_speed = max(1, min(int(self.get_parameter('joint_speed').value), 100))
 
         # Move the arm to the desired position at the desired speed
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        self.mc.send_angles(joint_angles_list, joint_speed)
 
 def main(args = None):
     try:

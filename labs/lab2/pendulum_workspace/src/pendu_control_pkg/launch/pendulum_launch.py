@@ -27,8 +27,10 @@ def generate_launch_description():
             arguments=["-d", rviz_config_file],
             output="screen",
         ),
-        ############ ENTER CODE HERE ###############
-
-
-        ############################################
+        Node(
+            package="pendu_control_pkg",
+            executable="double_pendulum_node",
+            name="double_pendulum_node",
+            output="screen",
+        ),
     ])

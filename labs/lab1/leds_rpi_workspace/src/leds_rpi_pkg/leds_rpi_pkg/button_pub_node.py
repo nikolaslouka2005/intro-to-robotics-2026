@@ -16,22 +16,13 @@ class ButtonPublisherNode(Node):
         rpigpio.setup(self.pin_button, rpigpio.IN)
 
         # Current state of the button
-        ### ENTER CODE #########
-
-
-        ########################
+        self.button_state = 0
 
         # Create the publisher
-        ### ENTER CODE #########
-
-
-        ########################
+        self.button_publisher = self.create_publisher(LedValue, "/led_topic", 10)
 
         # Create a timer
-        ### ENTER CODE #########
-
-
-        ########################
+        self.timer = self.create_timer(0.01, self.send_button_state)  # every 10 ms
 
         self.get_logger().info("Button publisher node has been started!")
 
@@ -44,16 +35,11 @@ class ButtonPublisherNode(Node):
         self.button_state = 1 - rpigpio.input(self.pin_button)
 
         # Create the message
-        ### ENTER CODE #########
-
-
-        ########################
+        msg = LedValue()
+        msg.led_value = self.button_state
 
         # Publish the message
-        ### ENTER CODE #########
-
-
-        ########################
+        self.button_publisher.publish(msg)
         
 def main(args = None):
     try:

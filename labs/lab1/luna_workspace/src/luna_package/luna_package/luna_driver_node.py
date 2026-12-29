@@ -15,15 +15,12 @@ class LunaDriverNode(Node):
         self.declare_parameter('pose_topic', 'pose')
         self.declare_parameter('publish_period', 2.)
 
-        ### ENTER CODE #########
+        cmd_topic = self.get_parameter('cmd_topic').value
+        pose_topic = self.get_parameter('pose_topic').value
+        self.dt = self.get_parameter('publish_period').value
 
-
-        ########################
-
-        ### ENTER CODE #########
-
-
-        ########################
+        self.sub = self.create_subscription(Twist, cmd_topic, self.execute_command, 10)
+        self.pub = self.create_publisher(Pose2D, pose_topic, 10)
 
         self.x = 0.
         self.y = 0.

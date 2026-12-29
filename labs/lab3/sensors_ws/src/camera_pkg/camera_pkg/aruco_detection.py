@@ -17,16 +17,11 @@ class ArucoDetector(Node):
         self.bridge = CvBridge()
 
         # Create subscriber
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        self.image_subscription = self.create_subscription(Image, "/image_raw", self.image_callback, 10)
 
         # Create publisher
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        # No timer: we publish only when a marker is detected
+        self.marker_publisher = self.create_publisher(Marker, "/marker", 10)
         
         self.tf_broadcaster = TransformBroadcaster(self)
 
@@ -39,17 +34,13 @@ class ArucoDetector(Node):
             data = json.load(f)
 
         # Input your camera number
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        camera_params_num = 1  # <-- CHANGE THIS to the number written on your camera (1-10)
         self.camera_matrix = np.array(data["camera_parameters"][str(camera_params_num)]["camera_matrix"]) # camera/intrinsic matrix
         self.dist_coeffs = np.array(data["camera_parameters"][str(camera_params_num)]["dist_coeffs"])  # distortion coefficients
 
-        ####### ENTER CODE HERE #######
-
-
-        ###############################
+        # Side of the printed marker in metres (the launch file sets 0.10)
+        self.declare_parameter("marker_length", 0.05)
+        self.marker_length = self.get_parameter("marker_length").value
 
         # Smoothing state
         self.filtered_tvec = None
@@ -126,10 +117,11 @@ class ArucoDetector(Node):
             q = rot_to_quat(R)
 
             # Apply filter
-            ####### ENTER CODE HERE #######
-
-
-            ###############################
+            # q and -q are the same rotation: keep the sign of the previous one,
+            # otherwise the average of the two is meaningless
+            if self.filtered_q is not None and np.dot(q, self.filtered_q) < 0.0:
+                q = -q
+            tvec, q = self.filter_pose(tvec, q)
 
             # Construct message
             t = TransformStamped()
@@ -138,10 +130,13 @@ class ArucoDetector(Node):
             t.child_frame_id = "aruco_marker"
 
             # Put spatial info in message
-            ####### ENTER CODE HERE #######
-
-
-            ###############################
+            t.transform.translation.x = float(tvec[0])
+            t.transform.translation.y = float(tvec[1])
+            t.transform.translation.z = float(tvec[2])
+            t.transform.rotation.x = float(q[0])
+            t.transform.rotation.y = float(q[1])
+            t.transform.rotation.z = float(q[2])
+            t.transform.rotation.w = float(q[3])
 
             # Publish message to /tf
             self.tf_broadcaster.sendTransform(t)
@@ -157,16 +152,14 @@ class ArucoDetector(Node):
             marker.action = Marker.ADD
 
             # Marker pose in camera frame
-            ####### ENTER CODE HERE #######
-
-
-            ###############################
+            marker.pose.position.x = float(tvec[0])
+            marker.pose.position.y = float(tvec[1])
+            marker.pose.position.z = float(tvec[2])
+            marker.pose.orientation = t.transform.rotation
             
             # Marker size
-            ####### ENTER CODE HERE #######
-
-
-            ###############################
+            marker.scale.x = self.marker_length
+            marker.scale.y = self.marker_length
             marker.scale.z = 0.001
 
             # Marker colour

@@ -10,25 +10,17 @@ class BlinkLedPublisherNode(Node):
     def __init__(self):
         super().__init__("blink_led_publisher")
         # Declare parameters
-        ### ENTER CODE #########
-
-
-        ########################
+        self.declare_parameter("blink_led_period", 1.0)
+        self.blink_led_period = self.get_parameter("blink_led_period").value
 
         # Current state of the LED
         self.current_led_value = 0
 
         # Create the publisher
-        ### ENTER CODE #########
-
-
-        ########################
+        self.led_publisher = self.create_publisher(LedValue, "/led_topic", 10)
 
         # Create timer
-        ### ENTER CODE #########
-
-
-        ########################
+        self.timer = self.create_timer(self.blink_led_period, self.blink_led_periodically)
 
         self.add_on_set_parameters_callback(self.parameters_callback)
         self.get_logger().info("Blink LED publisher node has been started!")
@@ -39,22 +31,14 @@ class BlinkLedPublisherNode(Node):
         then publishes the new state of the LED in the relevant topic.
         '''
         # Change the value
-        ### ENTER CODE #########
-
-
-        ########################
+        self.current_led_value = 1 - self.current_led_value
 
         # Create the message
-        ### ENTER CODE #########
-
-
-        ########################
+        msg = LedValue()
+        msg.led_value = self.current_led_value
 
         # Publish the message
-        ### ENTER CODE #########
-
-
-        ########################
+        self.led_publisher.publish(msg)
 
     def parameters_callback(self, params: List[Parameter]):
         '''
@@ -68,10 +52,8 @@ class BlinkLedPublisherNode(Node):
                     if new_period > 0.:
                         self.timer.cancel()
                         # Create new timer and print a success message
-                        ### ENTER CODE #########
-                
-                
-                        ########################
+                        self.timer = self.create_timer(new_period, self.blink_led_periodically)
+                        self.get_logger().info(f"Blink LED period changed to {new_period} s.")
                         self.blink_led_period = new_period
                     else:
                         self.get_logger().warn("Blink LED period must be > 0. Ignoring update.")
