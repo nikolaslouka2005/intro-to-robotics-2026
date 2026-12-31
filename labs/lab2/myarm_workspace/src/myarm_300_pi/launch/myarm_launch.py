@@ -36,11 +36,10 @@ def generate_launch_description():
             arguments=["-d", rviz_config_file],
             output="screen",
         ),
-        
+
         Node(
             package="myarm_300_pi",
             executable="simple_control_node",
-            name="simple_control_node",
             output="screen",
         ),
     ])

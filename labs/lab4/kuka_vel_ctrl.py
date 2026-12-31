@@ -127,20 +127,28 @@ def main():
         while viewer.is_running():
 
             # Get desired pose and velocity at time t
+            ####### ENTER CODE HERE #######
             pos_des, R_des, Vd = circle_traj(t, center, radius, omega, R_des)
+            ###############################
 
             # Current pose
+            ####### ENTER CODE HERE #######
             pos_curr = data.site_xpos[ee_site].copy()
             R_curr = data.site_xmat[ee_site].reshape(3, 3).copy()
+            ###############################
 
             # Task-space error
+            ####### ENTER CODE HERE #######
             X_e = task_space_error(pos_curr, R_curr, pos_des, R_des)
+            ###############################
 
             # Integral error
             integral_error += X_e * dt
 
             # Task-space velocity command
+            ####### ENTER CODE HERE #######
             V = Vd + K_p @ X_e + K_i @ integral_error
+            ###############################
 
             # Jacobian in world frame
             nv = model.nv
@@ -150,7 +158,9 @@ def main():
             J = np.vstack((jacp, jacr))
 
             # Joint velocities via pseudoinverse
+            ####### ENTER CODE HERE #######
             J_pinv = np.linalg.pinv(J)
+            ###############################
             qdot = J_pinv @ V
 
             # Limit joint velocities
@@ -161,10 +171,15 @@ def main():
 
             # Kinematic integration
             data.qpos[:] += qdot * dt
+            ####### ENTER CODE HERE #######
             data.qvel[:] = qdot
+            mj.mj_forward(model, data)
+            ###############################
 
             # Advance time forward
-            mj.mj_forward(model, data)
+            ####### ENTER CODE HERE #######
+            data.time += dt
+            ###############################
             t += dt
 
             viewer.sync()

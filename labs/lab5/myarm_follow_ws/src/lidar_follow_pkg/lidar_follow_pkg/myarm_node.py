@@ -37,15 +37,20 @@ class MyArmNode(Node):
         self.myarm = connect(port, baudrate, 1.0)
 
         # Create publisher and timer for the joint states
+        ############# ENTER CODE HERE ###################
         self.visualize_publisher = self.create_publisher(JointState, "/joint_states", 10)
         self.timer = self.create_timer(0.05, self.publish_myarm_state)
+        #################################################
 
         # Create subscription for the detected obstacle
-        self.obstacle_subscription = self.create_subscription(PoseStamped, "/obstacle_pose", self.follow_obstacle, 10)
-
-        # Height of the flange above the LiDAR plane, in metres (not in the handout).
-        # The gripper tip is 0.075 m below the flange, so with 0.0 it would hit the table.
-        self.declare_parameter("hover_height", 0.20)
+        ############# ENTER CODE HERE ###################
+        self.obstacle_subscription = self.create_subscription(
+            PoseStamped,
+            "/obstacle_pose",
+            self.follow_obstacle,
+            10,
+        )
+        #################################################
 
         self.q0_list = None
         self.last_x = 0.0
@@ -59,9 +64,11 @@ class MyArmNode(Node):
         """
 
         # Read the current positions of the joints (in degrees)
+        ############# ENTER CODE HERE ###################
         joint_angles_list = self.myarm.get_angles()
+        #################################################
         if not isinstance(joint_angles_list, list) or len(joint_angles_list) != 7:
-            return  # the arm returns -1 when a reading fails, so skip this one
+            return
        
         # Convert the joint angles to radians
         positions = []
@@ -80,7 +87,9 @@ class MyArmNode(Node):
         msg.position = positions
 
         # Publish the message
+        ############# ENTER CODE HERE ###################
         self.visualize_publisher.publish(msg)
+        #################################################
 
     def follow_obstacle(self, msg: PoseStamped):
         """
@@ -118,16 +127,21 @@ class MyArmNode(Node):
         ])
 
         # Transform obstacle's point from lidar frame into myarm base (world) frame
+        ############# ENTER CODE HERE ###################
         p_base = R_bl @ p_lidar + t_bl
+        #################################################
         posx_w, posy_w, posz_w = p_base
 
         # Build desired end-effector pose in myarm base (world) frame
-        # Rotation of 180 degrees around y: the end-effector points down
+        ############# ENTER CODE HERE ###################
         Twbd = np.eye(4)
-        Twbd[:3, :3] = np.array([[-1.0, 0.0, 0.0],
-                                 [0.0, 1.0, 0.0],
-                                 [0.0, 0.0, -1.0]])
-        Twbd[:3, 3] = [posx_w, posy_w, posz_w + self.get_parameter("hover_height").value]
+        Twbd[:3, :3] = np.array([
+            [-1.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0],
+            [0.0, 0.0, -1.0],
+        ])
+        Twbd[:3, 3] = [posx_w, posy_w, 0.07]
+        #################################################
  
         # Solve inverse kinematics
         if abs(posx_w - self.last_x) > 0.015 or abs(posy_w - self.last_y) > 0.015 or abs(posz_w - self.last_z) > 0.015:
@@ -151,6 +165,7 @@ class MyArmNode(Node):
 
 
 def main(args = None):
+    node = None
     try:
         rclpy.init(args = args)
         node = MyArmNode()

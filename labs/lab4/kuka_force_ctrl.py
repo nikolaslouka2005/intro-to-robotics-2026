@@ -38,18 +38,22 @@ def circle_traj(t, center, radius, omega, z0, x0, t_start, T_ramp):
 
 def main():
     # Load robot model
+    ####### ENTER CODE HERE #######
     model = mj.MjModel.from_xml_path("scene_motor.xml")
     data = mj.MjData(model)
+    ###############################
 
     # End effector-site
     ee_name = "attachment_site"   
     ee_id   = mj.mj_name2id(model, mj.mjtObj.mjOBJ_SITE, ee_name)
 
     # Controller gains
+    ####### ENTER CODE HERE #######
     Kp_pos = 5.0
     Kp_rot = 5.0
     Kd_pos = 2.0 * np.sqrt(Kp_pos)
     Kd_rot = 2.0 * np.sqrt(Kp_rot)
+    ###############################
 
     Kp = np.diag([Kp_pos, Kp_pos, Kp_pos,
                 Kp_rot, Kp_rot, Kp_rot])
@@ -61,7 +65,9 @@ def main():
     qmin = model.jnt_range[:, 0].copy()
     qmax = model.jnt_range[:, 1].copy()
 
+    ####### ENTER CODE HERE #######
     q_ref = 0.5 * (qmin + qmax)
+    ###############################
 
 
     # Nullspace controller gains
@@ -106,7 +112,11 @@ def main():
             t = data.time
 
             # Desired task-space quantities
-            xd, xdot_d = circle_traj(t, center, radius, omega, z0, x0, t_start, T_ramp)
+            ####### ENTER CODE HERE #######
+            xd, xdot_d = circle_traj(
+                t, center, radius, omega, z0, x0, t_start, T_ramp
+            )
+            ###############################
             omega_d = np.zeros(3)
 
             # Current task-space state
@@ -120,15 +130,19 @@ def main():
             J = np.vstack([Jp, Jr])
 
             # Current velocities
+            ####### ENTER CODE HERE #######
             qd = data.qvel.copy()
             xdot = Jp @ qd
             omega_ee = Jr @ qd
+            ###############################
 
             # Errors
+            ####### ENTER CODE HERE #######
             e_pos = xd - x
             e_rot = orientation_error(R, R_d)
             ed_pos = xdot_d - xdot
             ed_rot = omega_d - omega_ee
+            ###############################
 
             error_x  = np.concatenate([e_pos, e_rot])
             error_v = np.concatenate([ed_pos, ed_rot])
@@ -143,7 +157,9 @@ def main():
             
             # Calculate the task space forces
 
+            ####### ENTER CODE HERE #######
             F_task = Mx @ (Kp @ error_x + Kd @ error_v)
+            ###############################
 
             # Derive joint level torques
 
@@ -151,7 +167,9 @@ def main():
 
             # Calculate gravity compensation
 
+            ####### ENTER CODE HERE #######
             tau_gravity = data.qfrc_bias.copy()
+            ###############################
             
             # Add gravity term
 
@@ -165,12 +183,16 @@ def main():
             tau_nullspace = (np.eye(model.nv) - J.T @ Jbar.T) @ ddq
 
             # Add nullspace term
+            ####### ENTER CODE HERE #######
             tau_total += tau_nullspace
+            ###############################
 
             data.ctrl[:] = tau_total
 
             # Move the simulation forward
+            ####### ENTER CODE HERE #######
             mj.mj_step(model, data)
+            ###############################
             viewer.sync()
 
 if __name__ == "__main__":

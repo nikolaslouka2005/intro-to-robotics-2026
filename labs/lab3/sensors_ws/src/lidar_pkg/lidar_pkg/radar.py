@@ -9,58 +9,42 @@ class Radar(Node):
     def __init__(self):
         super().__init__('laser_tripwire_node')
 
-        # Declare parameters
-        self.declare_parameter('min_radar_angle', -20.0)   # degrees
-        self.declare_parameter('max_radar_angle', 20.0)    # degrees
-        self.declare_parameter('trigger_distance', 0.3)    # metres
-
-
         # Create Subscriber
-        self.subscription = self.create_subscription(LaserScan, '/scan', self.scan_callback, 10)
-
+        self.scan_sub = self.create_subscription(
+            LaserScan,
+            '/scan',
+            self.scan_callback,
+            10
+        )
 
         # Create Publisher for RViz marker
-        self.marker_pub = self.create_publisher(Marker, '/radar_marker', 10)
-
+        self.marker_pub = self.create_publisher(
+            Marker,
+            '/radar_marker',
+            10
+        )
 
         self.get_logger().info('Radar node started.')
 
     def scan_callback(self, msg: LaserScan):
-
-        min_angle_deg = self.get_parameter('min_radar_angle').value
-        max_angle_deg = self.get_parameter('max_radar_angle').value
-        trigger_dist = self.get_parameter('trigger_distance').value
-
-        min_angle = math.radians(min_angle_deg)
-        max_angle = math.radians(max_angle_deg)
-
         closest_range = None
         closest_angle = None
 
         for i, r in enumerate(msg.ranges):
-            if math.isinf(r) or math.isnan(r):
+            if not math.isfinite(r) or r < msg.range_min or r > msg.range_max:
                 continue
 
             angle = msg.angle_min + i * msg.angle_increment
-
-            if angle < min_angle or angle > max_angle:
-                continue
 
             if closest_range is None or r < closest_range:
                 closest_range = r
                 closest_angle = angle
 
-        # No obstacle inside cone: delete marker
+        # No valid return in the scan: delete marker
         if closest_range is None:
             self.clear_marker(msg.header)
             return
 
-        # Obstacle too far away: clear marker
-        if closest_range >= trigger_dist:
-            self.clear_marker(msg.header)
-            return
-
-        # In any other case: call publish_marker
         self.publish_marker(closest_range, closest_angle, msg.header)
 
 
@@ -115,14 +99,13 @@ class Radar(Node):
 
 
 def main(args = None):
+    node = None
     try:
         rclpy.init(args = args)
         node = Radar()
         rclpy.spin(node)
     except KeyboardInterrupt:
         pass
-    except Exception as e:
-        print(e)
     finally:
         if node is not None:
             node.destroy_node()
